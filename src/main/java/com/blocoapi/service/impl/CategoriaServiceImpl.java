@@ -1,13 +1,13 @@
 package com.blocoapi.service.impl;
 
 import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import com.blocoapi.dto.FavoritarCategoria;
@@ -29,16 +29,15 @@ public class CategoriaServiceImpl implements CategoriaService {
     private UsuarioService usuarioService;
 
     @Override
-    public List<Categoria> todasCategorias(HttpServletRequest request) {
+    public Page<Categoria> todasCategorias(HttpServletRequest request, String busca, Pageable pageable) {
         UsuarioLogado usuarioLogado = usuarioService.dadosUsuarioLogado(request);
 
         String idUsuario = usuarioLogado.idUsuario();
         UUID uuid = UUID.fromString(idUsuario);
 
-        List<Categoria> categorias = categoriaRepository.findAllByUsuario_IdUsuario(uuid);
+        Page<Categoria> categorias = categoriaRepository.buscarPorUsuarioComFiltro(uuid, busca, pageable);
 
-        categorias.forEach(categoria -> categoria.setPosts(new ArrayList<>()));
-        categorias.sort(Comparator.comparing(Categoria::getFavorita).reversed());
+        categorias.getContent().forEach(categoria -> categoria.setPosts(new ArrayList<>()));
 
         return categorias;
     }

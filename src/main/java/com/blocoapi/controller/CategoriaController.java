@@ -1,8 +1,10 @@
 package com.blocoapi.controller;
 
-import java.util.List;
-
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -12,10 +14,12 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.blocoapi.dto.FavoritarCategoria;
+import com.blocoapi.dto.PageResponse;
 import com.blocoapi.model.Categoria;
 import com.blocoapi.service.CategoriaService;
 
@@ -30,8 +34,20 @@ public class CategoriaController {
 
     @GetMapping
     @ResponseStatus(HttpStatus.OK)
-    public List<Categoria> todasCategorias(HttpServletRequest request) {
-        return categoriaService.todasCategorias(request);
+    public PageResponse<Categoria> todasCategorias(
+            HttpServletRequest request,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "6") int size,
+            @RequestParam(required = false) String busca) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by(Sort.Order.desc("favorita"), Sort.Order.asc("idCategoria")));
+
+        Page<Categoria> categorias = categoriaService.todasCategorias(request, busca, pageable);
+
+        return PageResponse.from(categorias);
     }
     
     @PostMapping
