@@ -1,6 +1,7 @@
 package com.blocoapi.service.impl;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -12,8 +13,10 @@ import org.springframework.stereotype.Service;
 
 import com.blocoapi.dto.FavoritarCategoria;
 import com.blocoapi.dto.UsuarioLogado;
+import com.blocoapi.model.Anexo;
 import com.blocoapi.model.Categoria;
 import com.blocoapi.repository.CategoriaRepository;
+import com.blocoapi.service.AnexoService;
 import com.blocoapi.service.CategoriaService;
 import com.blocoapi.service.UsuarioService;
 
@@ -28,6 +31,9 @@ public class CategoriaServiceImpl implements CategoriaService {
     @Autowired
     private UsuarioService usuarioService;
 
+    @Autowired
+    private AnexoService anexoService;
+
     @Override
     public Page<Categoria> todasCategorias(HttpServletRequest request, String busca, Pageable pageable) {
         UsuarioLogado usuarioLogado = usuarioService.dadosUsuarioLogado(request);
@@ -37,7 +43,11 @@ public class CategoriaServiceImpl implements CategoriaService {
 
         Page<Categoria> categorias = categoriaRepository.buscarPorUsuarioComFiltro(uuid, busca, pageable);
 
-        categorias.getContent().forEach(categoria -> categoria.setPosts(new ArrayList<>()));
+        categorias.getContent().forEach(categoria -> {
+            categoria.setPosts(new ArrayList<>());
+            // a listagem só precisa da capa (primeira imagem); a ordem é a mesma de buscarPorUUID
+            categoria.setAnexos(new ArrayList<>(categoria.getAnexos().stream().limit(1).toList()));
+        });
 
         return categorias;
     }
@@ -79,7 +89,12 @@ public class CategoriaServiceImpl implements CategoriaService {
             throw new RuntimeException("Não foi possivel encontrar essa categoria");
         }
 
+        // copia a lista antes do delete para apagar os arquivos em disco só depois que o banco confirmar
+        List<Anexo> anexos = new ArrayList<>(categoriaOptional.get().getAnexos());
+
         categoriaRepository.deleteById(uuid);
+
+        anexoService.deletarArquivos(anexos);
     }
 
     @Override
@@ -98,8 +113,7 @@ public class CategoriaServiceImpl implements CategoriaService {
 
         Categoria categoriaExistente = categoriaOptional.get();
 
-        // copia de categoria para categoriaExistente
-        BeanUtils.copyProperties(categoria, categoriaExistente, "idCategoria");
+        BeanUtils.copyProperties(categoria, categoriaExistente, "idCategoria", "anexos");
 
         return categoriaRepository.save(categoriaExistente);
     }

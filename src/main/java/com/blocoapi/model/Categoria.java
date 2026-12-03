@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -27,6 +29,11 @@ public class Categoria {
 
     @OneToMany(mappedBy = "categoria", cascade = CascadeType.ALL)
     private List<Post> posts = new ArrayList<>();
+
+    @OneToMany(mappedBy = "categoria", cascade = CascadeType.ALL)
+    @OrderBy("dataCriada ASC")
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private List<Anexo> anexos = new ArrayList<>();
 
     @ManyToOne
     @JoinColumn(name = "id_usuario")

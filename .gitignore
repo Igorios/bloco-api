@@ -33,5 +33,10 @@ build/
 .vscode/
 .env
 
+### Uploads (anexos) ###
+uploads/
+
 ### Logs ###
 *.log
+
+src/test
